@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate, NavLink } from "react-router-dom";
-import { Facebook, Instagram, MessageCircleMore, User, LogIn, Menu, Search, LogOut, X, UserCircle, Sun, Moon, Sparkles } from "lucide-react";
-import { useTheme, seasonalThemes } from "@/contexts/ThemeContext";
+import { Facebook, Instagram, MessageCircleMore, User, LogIn, Menu, Search, LogOut, X, UserCircle, Sun, Moon } from "lucide-react";
+import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,8 +25,7 @@ const Navbar = () => {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const { user, isAuthenticated, logout } = useAuth();
-  const { theme, toggleTheme, seasonalTheme, setSeasonalTheme, currentSeasonalConfig } = useTheme();
-  const [showSeasonalMenu, setShowSeasonalMenu] = useState(false);
+  const { theme, toggleTheme } = useTheme();
   
   const isActive = (path: string) => location.pathname === path;
   
@@ -38,6 +37,8 @@ const Navbar = () => {
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  // seasonal themes removed; no click-outside handler needed
   
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -138,50 +139,7 @@ const Navbar = () => {
           
           {/* Desktop - Actions */}
           <div className="hidden lg:flex items-center gap-2 xl:gap-3 flex-shrink-0">
-            {/* Seasonal Theme Selector */}
-            <div className="relative">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setShowSeasonalMenu(!showSeasonalMenu)}
-                className="h-9 w-9 rounded-full hover:bg-primary/10 hover:text-primary transition-all"
-                title="Festival Themes"
-              >
-                <span className="text-lg">{currentSeasonalConfig.icon}</span>
-              </Button>
-              
-              {showSeasonalMenu && (
-                <div className="absolute right-0 top-12 w-56 bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-primary/20 p-2 z-50">
-                  <p className="px-3 py-2 text-xs font-semibold text-gray-500 uppercase">Festival Themes</p>
-                  {(Object.keys(seasonalThemes) as Array<keyof typeof seasonalThemes>).map((key) => {
-                    const themeConfig = seasonalThemes[key];
-                    return (
-                      <button
-                        key={key}
-                        onClick={() => {
-                          setSeasonalTheme(key);
-                          setShowSeasonalMenu(false);
-                        }}
-                        className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl transition-all ${
-                          seasonalTheme === key 
-                            ? "bg-primary/10 text-primary" 
-                            : "hover:bg-gray-100 dark:hover:bg-gray-700"
-                        }`}
-                      >
-                        <span className="text-xl">{themeConfig.icon}</span>
-                        <div className="text-left">
-                          <p className="font-medium text-sm">{themeConfig.name}</p>
-                          <p className="text-xs text-gray-500">{themeConfig.description}</p>
-                        </div>
-                        {seasonalTheme === key && (
-                          <span className="ml-auto text-primary">✓</span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            {/* Festival themes removed intentionally */}
 
             {/* Theme Toggle */}
             <Button
@@ -330,32 +288,7 @@ const Navbar = () => {
                     </Button>
                   </div>
 
-                  {/* Seasonal Theme - Mobile */}
-                  <div className="px-4 py-3 bg-gray-100 dark:bg-gray-800 rounded-xl">
-                    <div className="flex items-center gap-2 mb-3">
-                      <Sparkles className="w-4 h-4 text-primary" />
-                      <span className="font-medium text-gray-700 dark:text-gray-300">Festival Theme</span>
-                    </div>
-                    <div className="grid grid-cols-3 gap-2">
-                      {(Object.keys(seasonalThemes) as Array<keyof typeof seasonalThemes>).map((key) => {
-                        const themeConfig = seasonalThemes[key];
-                        return (
-                          <button
-                            key={key}
-                            onClick={() => setSeasonalTheme(key)}
-                            className={`flex flex-col items-center gap-1 p-2 rounded-xl transition-all ${
-                              seasonalTheme === key 
-                                ? "bg-primary/20 ring-2 ring-primary" 
-                                : "hover:bg-gray-200 dark:hover:bg-gray-700"
-                            }`}
-                          >
-                            <span className="text-xl">{themeConfig.icon}</span>
-                            <span className="text-xs font-medium">{themeConfig.name}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
+                  {/* Festival themes removed for mobile menu */}
 
                   {/* Navigation Links */}
                   <div className="flex flex-col gap-2">

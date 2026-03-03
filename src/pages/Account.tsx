@@ -56,6 +56,12 @@ interface ShippingAddress {
   phone: string;
 }
 
+interface StatusHistory {
+  status: string;
+  timestamp: string;
+  note?: string;
+}
+
 interface Order {
   _id: string;
   orderNumber: string;
@@ -66,6 +72,8 @@ interface Order {
   orderStatus: string;
   paymentStatus: string;
   createdAt: string;
+  statusHistory?: StatusHistory[];
+  estimatedDelivery?: string;
 }
 
 const Account = () => {
@@ -94,10 +102,14 @@ const Account = () => {
   };
 
   const fetchOrders = useCallback(async () => {
+    // Read token fresh from localStorage as a safety net
+    const authToken = token || localStorage.getItem("token");
+    if (!authToken || authToken === "null" || authToken === "undefined") return;
+
     try {
       const response = await fetch(`${API_URL}/api/orders`, {
         headers: {
-          Authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${authToken}`,
         },
       });
 
@@ -123,6 +135,13 @@ const Account = () => {
     }
 
     fetchOrders();
+
+    // Auto-refresh orders every 30 seconds for real-time status updates
+    const interval = setInterval(() => {
+      fetchOrders();
+    }, 30000);
+
+    return () => clearInterval(interval);
   }, [isAuthenticated, navigate, fetchOrders]);
 
   const handleCancelOrder = async (orderId: string) => {
@@ -234,29 +253,83 @@ const Account = () => {
     return "upcoming";
   };
 
-  const getEstimatedDate = (createdAt: string, step: string) => {
-    const date = new Date(createdAt);
-    switch (step) {
-      case "pending":
-        return formatDate(createdAt);
-      case "confirmed":
-        date.setHours(date.getHours() + 2);
-        return date.toLocaleDateString("en-IN", { month: "short", day: "numeric" });
-      case "shipped":
-        date.setDate(date.getDate() + 1);
-        return date.toLocaleDateString("en-IN", { month: "short", day: "numeric" });
-      case "delivered":
-        date.setDate(date.getDate() + 3);
-        return date.toLocaleDateString("en-IN", { month: "short", day: "numeric" });
-      default:
-        return "";
+  // Get actual timestamp from statusHistory or estimate
+  const getStepTimestamp = (order: Order, stepKey: string) => {
+    // Check if we have actual timestamp in statusHistory
+    if (order.statusHistory && order.statusHistory.length > 0) {
+      const historyEntry = order.statusHistory.find(
+        (h) => h.status.toLowerCase() === stepKey.toLowerCase()
+      );
+      if (historyEntry) {
+        return new Date(historyEntry.timestamp).toLocaleDateString("en-IN", {
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      }
     }
+    
+    // Fall back to estimates for future steps
+    const date = new Date(order.createdAt);
+    const status = getStepStatus(order.orderStatus, stepKey);
+    
+    if (status === "upcoming") {
+      switch (stepKey) {
+        case "confirmed":
+          date.setHours(date.getHours() + 2);
+          return `Est. ${date.toLocaleDateString("en-IN", { month: "short", day: "numeric" })}`;
+        case "shipped":
+          date.setDate(date.getDate() + 1);
+          return `Est. ${date.toLocaleDateString("en-IN", { month: "short", day: "numeric" })}`;
+        case "delivered":
+          if (order.estimatedDelivery) {
+            return `Est. ${new Date(order.estimatedDelivery).toLocaleDateString("en-IN", { month: "short", day: "numeric" })}`;
+          }
+          date.setDate(date.getDate() + 3);
+          return `Est. ${date.toLocaleDateString("en-IN", { month: "short", day: "numeric" })}`;
+        default:
+          return "";
+      }
+    }
+    
+    // For pending (first step), use createdAt
+    if (stepKey === "pending") {
+      return new Date(order.createdAt).toLocaleDateString("en-IN", {
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    }
+    
+    return "";
+  };
+
+  // Get note from statusHistory
+  const getStepNote = (order: Order, stepKey: string) => {
+    if (order.statusHistory && order.statusHistory.length > 0) {
+      const historyEntry = order.statusHistory.find(
+        (h) => h.status.toLowerCase() === stepKey.toLowerCase()
+      );
+      return historyEntry?.note || "";
+    }
+    return "";
   };
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString("en-IN", {
       year: "numeric",
       month: "long",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
+  const formatShortDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString("en-IN", {
+      month: "short",
       day: "numeric",
       hour: "2-digit",
       minute: "2-digit",
@@ -504,6 +577,8 @@ const Account = () => {
                                 const status = getStepStatus(order.orderStatus, step.key);
                                 const StepIcon = step.icon;
                                 const isLast = index === orderSteps.length - 1;
+                                const timestamp = getStepTimestamp(order, step.key);
+                                const note = getStepNote(order, step.key);
                                 
                                 return (
                                   <div key={step.key} className="flex flex-col items-center relative z-10 flex-1">
@@ -531,6 +606,15 @@ const Account = () => {
                                       {step.label}
                                     </p>
                                     
+                                    {/* Timestamp */}
+                                    {timestamp && (
+                                      <p className={`text-[10px] mt-1 text-center ${
+                                        status === "upcoming" ? "text-gray-400" : "text-gray-500"
+                                      }`}>
+                                        {timestamp}
+                                      </p>
+                                    )}
+                                    
                                     {/* Connecting Line */}
                                     {!isLast && (
                                       <div className="absolute top-5 left-[calc(50%+20px)] w-[calc(100%-40px)] h-0.5">
@@ -545,6 +629,21 @@ const Account = () => {
                               })}
                             </div>
                           </div>
+                          
+                          {/* Estimated Delivery */}
+                          {order.estimatedDelivery && order.orderStatus.toLowerCase() !== "delivered" && order.orderStatus.toLowerCase() !== "cancelled" && (
+                            <div className="mt-4 p-3 bg-blue-50 rounded-xl border border-blue-100">
+                              <p className="text-sm text-blue-700 flex items-center gap-2">
+                                <Truck className="h-4 w-4" />
+                                <span className="font-medium">Estimated Delivery:</span>
+                                {new Date(order.estimatedDelivery).toLocaleDateString("en-IN", {
+                                  weekday: "long",
+                                  month: "long",
+                                  day: "numeric",
+                                })}
+                              </p>
+                            </div>
+                          )}
                           
                           {/* Delivery info message */}
                           {order.orderStatus.toLowerCase() !== "delivered" && (

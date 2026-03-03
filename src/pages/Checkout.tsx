@@ -105,16 +105,30 @@ const Checkout = () => {
         totalAmount: total,
       };
 
+      // Always read token fresh from localStorage as a safety net
+      const authToken = token || localStorage.getItem("token");
+      if (!authToken || authToken === "null" || authToken === "undefined") {
+        toast.error("Session expired. Please login again.");
+        navigate("/login");
+        return;
+      }
+
       const response = await fetch(`${API_URL}/api/orders`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${authToken}`,
         },
         body: JSON.stringify(orderData),
       });
 
       const data = await response.json();
+
+      if (response.status === 401) {
+        toast.error("Session expired. Please login again.");
+        navigate("/login");
+        return;
+      }
 
       if (response.ok && data.success) {
         toast.success("Order placed successfully! 🎉");

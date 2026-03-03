@@ -28,6 +28,16 @@ const shippingAddressSchema = new mongoose.Schema(
   { _id: false }
 );
 
+// Track status change history
+const statusHistorySchema = new mongoose.Schema(
+  {
+    status: { type: String, required: true },
+    timestamp: { type: Date, default: Date.now },
+    note: { type: String }, // optional note (e.g., "Dispatched via BlueDart")
+  },
+  { _id: false }
+);
+
 const orderSchema = new mongoose.Schema(
   {
     user: {
@@ -71,6 +81,17 @@ const orderSchema = new mongoose.Schema(
         "cancelled",  // rejected / cancelled
       ],
       default: "pending",
+    },
+
+    // Status change history with timestamps
+    statusHistory: {
+      type: [statusHistorySchema],
+      default: [],
+    },
+
+    // Estimated delivery date (set by admin when confirming)
+    estimatedDelivery: {
+      type: Date,
     },
 
     // Track who cancelled the order

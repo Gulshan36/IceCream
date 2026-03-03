@@ -2,7 +2,6 @@
 import React, {
   createContext,
   useContext,
-  useEffect,
   useState,
   ReactNode,
 } from "react";
@@ -24,27 +23,26 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
+// Read from localStorage synchronously so the token is available on the very first render
+function getSavedToken(): string | null {
+  const t = localStorage.getItem("token");
+  return t && t !== "null" && t !== "undefined" ? t : null;
+}
+
+function getSavedUser(): User | null {
+  const raw = localStorage.getItem("user");
+  if (!raw || raw === "undefined" || raw === "null") return null;
+  try {
+    return JSON.parse(raw) as User;
+  } catch {
+    localStorage.removeItem("user");
+    return null;
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
-
-  useEffect(() => {
-    const savedToken = localStorage.getItem("token");
-    const savedUser = localStorage.getItem("user");
-
-    if (savedToken) {
-      setToken(savedToken);
-    }
-
-    if (savedUser && savedUser !== "undefined" && savedUser !== "null") {
-      try {
-        const parsedUser = JSON.parse(savedUser);
-        setUser(parsedUser);
-      } catch {
-        localStorage.removeItem("user");
-      }
-    }
-  }, []);
+  const [user, setUser] = useState<User | null>(getSavedUser);
+  const [token, setToken] = useState<string | null>(getSavedToken);
 
   const login = ({ token, user }: { token: string; user: User }) => {
     setToken(token);

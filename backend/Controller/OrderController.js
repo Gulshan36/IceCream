@@ -42,6 +42,7 @@ async function createOrder(req, res) {
       totalAmount,
       orderStatus: "pending",
       paymentStatus: paymentMethod === "cod" ? "pending" : "paid",
+      statusHistory: [{ status: "pending", timestamp: new Date(), note: "Order placed" }],
     });
 
     // Send notifications (do not block request)
@@ -101,7 +102,7 @@ async function getAdminOrders(req, res) {
 // ADMIN: update order status
 async function updateOrderStatus(req, res) {
   try {
-    const { status } = req.body;
+    const { status, note, estimatedDelivery } = req.body;
 
     const order = await Order.findById(req.params.id);
     if (!order) {
@@ -118,7 +119,20 @@ async function updateOrderStatus(req, res) {
       });
     }
 
+    // Update status
     order.orderStatus = status;
+    
+    // Add to status history with timestamp
+    order.statusHistory.push({
+      status,
+      timestamp: new Date(),
+      note: note || getDefaultStatusNote(status),
+    });
+
+    // Set estimated delivery if provided (usually when confirming)
+    if (estimatedDelivery) {
+      order.estimatedDelivery = new Date(estimatedDelivery);
+    }
     
     // Track who cancelled if status is cancelled
     if (status === "cancelled") {
@@ -143,6 +157,18 @@ async function updateOrderStatus(req, res) {
     return res
       .status(500)
       .json({ success: false, message: "Failed to update order status" });
+  }
+}
+
+// Helper function for default status notes
+function getDefaultStatusNote(status) {
+  switch (status) {
+    case "confirmed": return "Order confirmed by admin";
+    case "processing": return "Order is being prepared";
+    case "shipped": return "Order dispatched for delivery";
+    case "delivered": return "Order delivered successfully";
+    case "cancelled": return "Order cancelled by admin";
+    default: return "";
   }
 }
 
@@ -174,6 +200,11 @@ async function cancelOrder(req, res) {
 
     order.orderStatus = "cancelled";
     order.cancelledBy = "user";
+    order.statusHistory.push({
+      status: "cancelled",
+      timestamp: new Date(),
+      note: "Order cancelled by customer",
+    });
     await order.save();
 
     // Send notifications (do not block request)

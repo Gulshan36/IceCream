@@ -168,6 +168,16 @@ const AdminDashboard = () => {
     displaySection: "products",
   });
 
+  // Status update dialog state
+  const [statusDialog, setStatusDialog] = useState<{
+    open: boolean;
+    orderId: string;
+    newStatus: string;
+    statusLabel: string;
+  }>({ open: false, orderId: "", newStatus: "", statusLabel: "" });
+  const [statusNote, setStatusNote] = useState("");
+  const [estimatedDelivery, setEstimatedDelivery] = useState("");
+
   // Analytics state
   const [showAnalytics, setShowAnalytics] = useState(false);
   const [dateRangeStart, setDateRangeStart] = useState("");
@@ -398,7 +408,7 @@ const AdminDashboard = () => {
   // -------------------------------
   // Update Order Status
   // -------------------------------
-  const updateOrderStatus = async (orderId: string, newStatus: string) => {
+  const updateOrderStatus = async (orderId: string, newStatus: string, note?: string, estimatedDelivery?: string) => {
     try {
       const res = await fetch(
         `${API_URL}/api/orders/${orderId}/status`,
@@ -408,7 +418,11 @@ const AdminDashboard = () => {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ status: newStatus }),
+          body: JSON.stringify({ 
+            status: newStatus,
+            note: note || undefined,
+            estimatedDelivery: estimatedDelivery || undefined,
+          }),
         }
       );
 
@@ -839,10 +853,87 @@ const AdminDashboard = () => {
   }
 
   // -------------------------------
+  // Handle status update with dialog
+  // -------------------------------
+  const openStatusDialog = (orderId: string, newStatus: string, statusLabel: string) => {
+    setStatusDialog({ open: true, orderId, newStatus, statusLabel });
+    setStatusNote("");
+    // Set default estimated delivery to 3 days from now for confirmed status
+    if (newStatus === "confirmed") {
+      const date = new Date();
+      date.setDate(date.getDate() + 3);
+      setEstimatedDelivery(date.toISOString().split('T')[0]);
+    } else {
+      setEstimatedDelivery("");
+    }
+  };
+
+  const handleStatusDialogConfirm = async () => {
+    await updateOrderStatus(
+      statusDialog.orderId, 
+      statusDialog.newStatus, 
+      statusNote || undefined, 
+      estimatedDelivery || undefined
+    );
+    setStatusDialog({ open: false, orderId: "", newStatus: "", statusLabel: "" });
+  };
+
+  // -------------------------------
   // JSX Return
   // -------------------------------
   return (
     <div className="min-h-screen w-full bg-gradient-to-br from-pink-100 via-purple-50 to-cyan-100 relative overflow-hidden">
+      {/* Status Update Dialog */}
+      <Dialog open={statusDialog.open} onOpenChange={(open) => setStatusDialog(prev => ({ ...prev, open }))}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Package className="h-5 w-5 text-pink-500" />
+              Update Order Status
+            </DialogTitle>
+            <DialogDescription>
+              Change status to <span className="font-semibold text-pink-600">{statusDialog.statusLabel}</span>
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="statusNote">Note (optional)</Label>
+              <Textarea
+                id="statusNote"
+                placeholder="e.g., Dispatched via BlueDart, Tracking #123456"
+                value={statusNote}
+                onChange={(e) => setStatusNote(e.target.value)}
+                className="resize-none"
+                rows={3}
+              />
+            </div>
+            {(statusDialog.newStatus === "confirmed" || statusDialog.newStatus === "shipped") && (
+              <div className="space-y-2">
+                <Label htmlFor="estimatedDelivery">Estimated Delivery Date</Label>
+                <Input
+                  id="estimatedDelivery"
+                  type="date"
+                  value={estimatedDelivery}
+                  onChange={(e) => setEstimatedDelivery(e.target.value)}
+                  min={new Date().toISOString().split('T')[0]}
+                />
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setStatusDialog(prev => ({ ...prev, open: false }))}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleStatusDialogConfirm}
+              className="bg-gradient-to-r from-pink-500 to-purple-500"
+            >
+              Update Status
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Floating Ice Cream Decorations */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
         <div className="absolute top-10 left-10 text-6xl animate-bounce opacity-30" style={{ animationDuration: '3s' }}>🍦</div>
@@ -1455,7 +1546,7 @@ const AdminDashboard = () => {
                                     <div key={step.key} className="flex items-center flex-1">
                                       {/* Step Circle - Clickable */}
                                       <button
-                                        onClick={() => updateOrderStatus(order._id, step.key)}
+                                        onClick={() => openStatusDialog(order._id, step.key, step.label)}
                                         className={`
                                           relative flex flex-col items-center group cursor-pointer transition-all duration-200
                                           ${isCurrent ? 'scale-110' : 'hover:scale-105'}
