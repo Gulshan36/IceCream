@@ -81,8 +81,7 @@ const Careers = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <Navbar />
-      
+    
       <div className="container mx-auto px-4 py-12">
         {/* Hero Section */}
         <div className="relative bg-gradient-to-br from-primary/10 via-secondary/10 to-accent/10 rounded-3xl p-8 md:p-16 mb-12 overflow-hidden">
@@ -281,7 +280,7 @@ const Careers = () => {
                 </div>
                 <h3 className="font-bold text-foreground mb-2">Email Us</h3>
                 <a href="mailto:careers@namastebharat.com" className="text-primary hover:underline font-semibold break-all">
-                  careers@namastebharat.com
+                  raviinterprizes@namastebharat.com
                 </a>
               </div>
 
@@ -290,8 +289,8 @@ const Careers = () => {
                   <Phone className="w-8 h-8 text-white" />
                 </div>
                 <h3 className="font-bold text-foreground mb-2">Call / WhatsApp</h3>
-                <a href="tel:+91XXXXXXXXXX" className="text-primary hover:underline font-semibold">
-                  +91-XXXXXXXXXX
+                <a href="tel:+919931584900" className="text-primary hover:underline font-semibold">
+                  +91-9931584900
                 </a>
               </div>
 
@@ -301,7 +300,7 @@ const Careers = () => {
                 </div>
                 <h3 className="font-bold text-foreground mb-2">Visit Office</h3>
                 <p className="text-muted-foreground text-sm">
-                  Namaste Bharat Ice Cream Factory, Gopalganj
+                  Namaste Bharat Ice Cream Factory,Konhwa more, Gopalganj
                 </p>
               </div>
             </div>
@@ -309,7 +308,7 @@ const Careers = () => {
             <div className="mt-10 text-center bg-gradient-to-r from-yellow-50 to-orange-50 rounded-2xl p-8 border-2 border-yellow-300">
               <Clock className="w-12 h-12 text-orange-600 mx-auto mb-4" />
               <h3 className="text-xl font-bold text-foreground mb-2">Office Timing</h3>
-              <p className="text-muted-foreground mb-4">Monday - Saturday: 10:00 AM - 6:00 PM</p>
+              <p className="text-muted-foreground mb-4">Monday - Sunday: 8:00 AM - 9:00 PM</p>
               <p className="text-sm text-muted-foreground italic">
                 Aap walk-in bhi kar sakte hain! Appointment ki zarurat nahi.
               </p>
@@ -344,7 +343,6 @@ const Careers = () => {
         </div>
       </div>
 
-      <Footer />
     </div>
   );
 };
